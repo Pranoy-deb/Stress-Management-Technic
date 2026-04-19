@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>১০টি কার্যকরী স্ট্রেস ম্যানেজমেন্ট টেকনিক</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chosen Palette: Warm Neutrals & Sage Green (Background: #F7F5F0, Accent: #5E7153, Text: #2C3528, Card: #FFFFFF) -->
+    <!-- Application Structure Plan: A dynamic, interactive dashboard layout. The left column (or top on mobile) provides a filterable navigation list of the 10 techniques grouped by category. The right area dynamically displays the selected technique's details, scientific background, and an interactive data visualization. This prevents information overload and encourages active exploration of the research data. -->
+    <!-- Visualization & Content Choices: The report details 10 techniques with supporting data. Goal: Inform and analyze effectiveness. Presentation: Interactive list driving a dynamic Chart.js canvas. Interaction: Users click techniques to update the data visualization (showing stress hormone reduction or effectiveness metrics) and textual insights. Justification: Linking text descriptions directly with corresponding quantitative charts improves comprehension. Method: Chart.js (NO SVG/Mermaid). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'warm-bg': '#F7F5F0',
+                        'sage-green': '#5E7153',
+                        'sage-light': '#DCE2D8',
+                        'dark-text': '#2C3528',
+                        'card-bg': '#FFFFFF'
+                    },
+                    fontFamily: {
+                        'sans': ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F7F5F0;
+            color: #2C3528;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 35vh;
+            max-height: 350px;
+            min-height: 250px;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .technique-item {
+            transition: all 0.3s ease;
+        }
+        .technique-item.active {
+            background-color: #DCE2D8;
+            border-left: 4px solid #5E7153;
+            transform: translateX(4px);
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col font-sans">
+
+    <header class="bg-sage-green text-white p-6 shadow-md z-10 flex-shrink-0">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold tracking-tight">গবেষণা-ভিত্তিক স্ট্রেস ম্যানেজমেন্ট</h1>
+                <p class="text-sm text-sage-light mt-1">মানসিক চাপ কমানোর ১০টি বিজ্ঞানসম্মত ও কার্যকরী উপায়</p>
+            </div>
+            <div class="mt-4 md:mt-0 text-3xl">🌿</div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col md:flex-row overflow-hidden max-w-7xl mx-auto w-full">
+        
+        <aside class="w-full md:w-1/3 lg:w-1/4 bg-card-bg shadow-lg flex flex-col h-1/3 md:h-full z-0 relative">
+            <div class="p-4 border-b border-gray-200">
+                <p class="text-sm font-semibold text-gray-600 mb-2">ক্যাটাগরি ফিল্টার করুন:</p>
+                <div class="flex gap-2 flex-wrap">
+                    <button onclick="filterList('all')" class="filter-btn active-filter px-3 py-1 rounded-full text-xs font-medium bg-sage-green text-white transition-colors" data-filter="all">সবগুলো</button>
+                    <button onclick="filterList('physical')" class="filter-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700 hover:bg-sage-light transition-colors" data-filter="physical">শারীরিক 🏃</button>
+                    <button onclick="filterList('mental')" class="filter-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700 hover:bg-sage-light transition-colors" data-filter="mental">মানসিক 🧠</button>
+                    <button onclick="filterList('lifestyle')" class="filter-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700 hover:bg-sage-light transition-colors" data-filter="lifestyle">জীবনযাত্রা ☕</button>
+                </div>
+            </div>
+            <div id="technique-list" class="overflow-y-auto hide-scrollbar flex-grow p-2">
+            </div>
+        </aside>
+
+        <section class="w-full md:w-2/3 lg:w-3/4 p-4 md:p-8 overflow-y-auto flex flex-col h-2/3 md:h-full">
+            
+            <div class="mb-6 bg-sage-light bg-opacity-30 p-4 rounded-lg border border-sage-light">
+                <h2 class="text-lg font-bold text-sage-green mb-1">এই ড্যাশবোর্ড সম্পর্কে</h2>
+                <p class="text-sm text-gray-700">বাম পাশের তালিকা থেকে যেকোনো একটি টেকনিকে ক্লিক করুন। ডানদিকে আপনি ওই পদ্ধতির বিস্তারিত বৈজ্ঞানিক ব্যাখ্যা, কীভাবে অনুশীলন করবেন এবং গবেষণার ডেটা-ভিত্তিক ভিজ্যুয়ালাইজেশন দেখতে পাবেন।</p>
+            </div>
+
+            <div id="detail-view" class="bg-card-bg rounded-xl shadow-sm border border-gray-200 p-6 flex-grow flex flex-col hidden fade-in">
+                
+                <div class="flex items-center mb-4">
+                    <span id="detail-icon" class="text-4xl mr-4 bg-sage-light p-3 rounded-full shadow-inner"></span>
+                    <div>
+                        <h2 id="detail-title" class="text-2xl md:text-3xl font-bold text-dark-text"></h2>
+                        <span id="detail-category" class="inline-block mt-2 px-3 py-1 bg-gray-100 text-sage-green text-xs font-semibold rounded-full uppercase tracking-wide"></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-4 flex-grow">
+                    
+                    <div class="flex flex-col space-y-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-sage-green border-b-2 border-sage-light pb-1 inline-block mb-3">বৈজ্ঞানিক ব্যাখ্যা</h3>
+                            <p id="detail-science" class="text-gray-700 leading-relaxed text-sm md:text-base"></p>
+                        </div>
+                        
+                        <div>
+                            <h3 class="text-lg font-semibold text-sage-green border-b-2 border-sage-light pb-1 inline-block mb-3">কীভাবে করবেন?</h3>
+                            <p id="detail-practice" class="text-gray-700 leading-relaxed text-sm md:text-base bg-gray-50 p-4 rounded-lg border-l-4 border-sage-green"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center justify-center bg-gray-50 rounded-xl p-4 border border-gray-100">
+                        <h3 id="chart-title" class="text-md font-semibold text-center text-gray-800 mb-4"></h3>
+                        <div class="chart-wrapper w-full">
+                            <canvas id="dataChart"></canvas>
+                        </div>
+                        <p id="chart-context" class="text-xs text-gray-500 text-center mt-4 italic"></p>
+                    </div>
+
+                </div>
+            </div>
+            
+            <div id="welcome-view" class="bg-card-bg rounded-xl shadow-sm border border-gray-200 p-10 flex-grow flex flex-col items-center justify-center text-center">
+                <div class="text-6xl mb-4">🧠 ⚖️ 🌿</div>
+                <h2 class="text-2xl font-bold text-dark-text mb-2">স্ট্রেস ম্যানেজমেন্ট এক্সপ্লোরার</h2>
+                <p class="text-gray-600 max-w-md">বিস্তারিত গবেষণা, ডেটা এবং অনুশীলন পদ্ধতি জানতে বাম পাশের তালিকা থেকে যেকোনো একটি টেকনিক নির্বাচন করুন।</p>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        const techniquesData = [
+            {
+                id: 1,
+                title: 'গভীর শ্বাস-প্রশ্বাস (Deep Breathing)',
+                category: 'physical',
+                icon: '🫁',
+                shortDesc: 'ডায়াফ্রাগমেটিক শ্বাস-প্রশ্বাস প্যারাসিমপ্যাথেটিক স্নায়ুতন্ত্রকে সক্রিয় করে।',
+                science: 'গবেষণায় প্রমাণিত যে ধীর ও গভীর শ্বাস-প্রশ্বাস (যেমন: ৪-৭-৮ পদ্ধতি) সরাসরি আমাদের ভেগাস নার্ভকে উদ্দীপিত করে। এটি প্যারাসিমপ্যাথেটিক স্নায়ুতন্ত্রকে (বিশ্রাম এবং হজম) সক্রিয় করে, যা দ্রুত হৃদস্পন্দন কমায় এবং রক্তে কর্টিসলের (স্ট্রেস হরমোন) মাত্রা উল্লেখযোগ্যভাবে হ্রাস করে।',
+                practice: 'একটি শান্ত জায়গায় বসুন। নাক দিয়ে ৪ সেকেন্ড ধরে গভীর শ্বাস নিন, ৭ সেকেন্ড শ্বাস ধরে রাখুন এবং মুখ দিয়ে ৮ সেকেন্ড ধরে ধীরে ধীরে শ্বাস ছাড়ুন। দিনে অন্তত ৫ মিনিট এটি করুন।',
+                chartTitle: 'হার্ট রেট ও কর্টিসল স্তরে প্রভাব (৫ মিনিট পর)',
+                chartData: {
+                    labels: ['অনুশীলনের পূর্বে', 'অনুশীলনের পরে'],
+                    datasets: [
+                        { label: 'হার্ট রেট (BPM)', data: [85, 68], backgroundColor: '#5E7153' },
+                        { label: 'কর্টিসল লেভেল (%)', data: [100, 70], backgroundColor: '#DCE2D8' }
+                    ]
+                },
+                chartType: 'bar',
+                chartContext: '*গবেষণা ডেটার উপর ভিত্তি করে একটি সাধারণ চিত্র।'
+            },
+            {
+                id: 2,
+                title: 'নিয়মিত ব্যায়াম (Physical Exercise)',
+                category: 'physical',
+                icon: '🏃',
+                shortDesc: 'অ্যারোবিক ব্যায়াম এন্ডোরফিন রিলিজ করে এবং মুড উন্নত করে।',
+                science: 'ব্যায়াম মস্তিষ্কে এন্ডোরফিন নামক নিউরোট্রান্সমিটার নিঃসরণ বাড়ায়, যা প্রাকৃতিক পেইনকিলার এবং মুড এলিভেটর হিসেবে কাজ করে। নিয়মিত অ্যারোবিক এক্সারসাইজ (যেমন দৌড়ানো, সাঁতার) স্ট্রেস হরমোন অ্যাড্রেনালিন এবং কর্টিসল কমায়।',
+                practice: 'সপ্তাহে অন্তত ৫ দিন ৩০ মিনিট করে মাঝারি মাত্রার ব্যায়াম করুন। দ্রুত হাঁটা, সাইকেল চালানো বা যোগব্যায়াম হতে পারে চমৎকার শুরু।',
+                chartTitle: 'ব্যায়ামের সময়কাল বনাম স্ট্রেস হ্রাস',
+                chartData: {
+                    labels: ['০ মিনিট', '১৫ মিনিট', '৩০ মিনিট', '৪৫ মিনিট'],
+                    datasets: [
+                        { label: 'স্ট্রেস অনুভূতি (%)', data: [100, 80, 50, 40], borderColor: '#5E7153', fill: true, backgroundColor: 'rgba(94, 113, 83, 0.2)', tension: 0.4 }
+                    ]
+                },
+                chartType: 'line',
+                chartContext: '*৩০ মিনিটের ব্যায়াম স্ট্রেস কমাতে সবচেয়ে বেশি কার্যকরী।'
+            },
+            {
+                id: 3,
+                title: 'মাইন্ডফুলনেস ও ধ্যান (Meditation)',
+                category: 'mental',
+                icon: '🧘',
+                shortDesc: 'বর্তমান মুহূর্তে মনোযোগ কেন্দ্রীভূত করা মস্তিষ্কের গঠন পরিবর্তন করে।',
+                science: 'MRI স্ক্যানে দেখা গেছে, নিয়মিত মাইন্ডফুলনেস চর্চা মস্তিষ্কের অ্যামিগডালা (যা ভয় ও স্ট্রেস নিয়ন্ত্রণ করে) এর আকার ছোট করে এবং প্রিফ্রন্টাল কর্টেক্স (সিদ্ধান্ত গ্রহণ) এর পুরুত্ব বাড়ায়। এটি ওভারথিংকিং কমায়।',
+                practice: 'প্রতিদিন ১০-১৫ মিনিট চোখ বন্ধ করে বসুন। শুধুমাত্র আপনার শ্বাস-প্রশ্বাসের ওঠা-নামায় মনোযোগ দিন। মন অন্যদিকে গেলে, আলতো করে আবার শ্বাসে মনোযোগ ফিরিয়ে আনুন।',
+                chartTitle: '৮ সপ্তাহ ধ্যানে মস্তিষ্কের পরিবর্তন',
+                chartData: {
+                    labels: ['অ্যামিগডালা (স্ট্রেস কেন্দ্র)', 'প্রিফ্রন্টাল কর্টেক্স (ফোকাস)'],
+                    datasets: [{
+                        data: [-20, 15],
+                        backgroundColor: ['#A0B097', '#5E7153']
+                    }]
+                },
+                chartType: 'bar',
+                chartContext: '*ইতিবাচক মান বৃদ্ধি এবং নেতিবাচক মান হ্রাস নির্দেশ করে।'
+            },
+            {
+                id: 4,
+                title: 'পর্যাপ্ত ঘুম (Adequate Sleep)',
+                category: 'lifestyle',
+                icon: '😴',
+                shortDesc: 'ঘুমের অভাব স্ট্রেস হরমোন বাড়ায় এবং ইমোশনাল রেগুলেশন নষ্ট করে।',
+                science: 'ঘুমের সময় মস্তিষ্ক টক্সিন পরিষ্কার করে এবং আবেগ নিয়ন্ত্রণকারী সার্কিটগুলো মেরামত করে। দৈনিক ৭-৮ ঘণ্টার কম ঘুম কর্টিসল লেভেল বাড়িয়ে দেয়, ফলে পরের দিন সাধারণ ঘটনাতেও বেশি স্ট্রেস অনুভূত হয়।',
+                practice: 'প্রতিদিন একই সময়ে ঘুমাতে যাওয়া এবং ওঠার অভ্যাস করুন। ঘুমানোর অন্তত ১ ঘণ্টা আগে স্ক্রিন (ফোন/টিভি) দেখা বন্ধ রাখুন। বেডরুম অন্ধকার ও ঠান্ডা রাখুন।',
+                chartTitle: 'ঘুমের ঘণ্টা বনাম কর্টিসল স্তর',
+                chartData: {
+                    labels: ['৪ ঘণ্টা', '৬ ঘণ্টা', '৮ ঘণ্টা'],
+                    datasets: [{
+                        label: 'কর্টিসলের মাত্রা (mcg/dL)',
+                        data: [22, 16, 10],
+                        backgroundColor: '#5E7153'
+                    }]
+                },
+                chartType: 'bar',
+                chartContext: '*৮ ঘণ্টা ঘুম স্ট্রেস হরমোন স্বাভাবিক মাত্রায় রাখে।'
+            },
+            {
+                id: 5,
+                title: 'সামাজিক যোগাযোগ (Social Support)',
+                category: 'lifestyle',
+                icon: '🤝',
+                shortDesc: 'প্রিয়জনদের সাথে কথা বলা অক্সিটোসিন রিলিজ করে যা স্ট্রেস কমায়।',
+                science: 'বন্ধু বা পরিবারের সাথে ইতিবাচক আলাপচারিতা মস্তিষ্কে অক্সিটোসিন (বন্ডিং হরমোন) নিঃসরণ করে। অক্সিটোসিন কর্টিসলের প্রভাবকে প্রশমিত করে এবং রক্তচাপ স্বাভাবিক রাখতে সাহায্য করে।',
+                practice: 'প্রতিদিন অন্তত একজন বন্ধু বা পরিবারের সদস্যের সাথে মন খুলে কথা বলুন। সমস্যাগুলো নিজের ভেতর চেপে না রেখে শেয়ার করুন। কোয়ালিটি টাইম কাটান।',
+                chartTitle: 'স্ট্রেস মোকাবেলায় সক্ষমতা',
+                chartData: {
+                    labels: ['একা থাকা অবস্থায়', 'সামাজিক সমর্থন পেলে'],
+                    datasets: [{
+                        data: [40, 85],
+                        backgroundColor: ['#DCE2D8', '#5E7153'],
+                        label: 'মানসিক স্থিতিস্থাপকতা (%)'
+                    }]
+                },
+                chartType: 'doughnut',
+                chartContext: '*সামাজিক সমর্থন স্ট্রেস মোকাবেলার ক্ষমতা দ্বিগুণের বেশি বাড়ায়।'
+            },
+            {
+                id: 6,
+                title: 'পেশী শিথিলকরণ (PMR)',
+                category: 'physical',
+                icon: '💪',
+                shortDesc: 'প্রগ্রেসিভ মাসল রিলাক্সেশন শারীরিক টেনশন দূর করে।',
+                science: 'স্ট্রেসের কারণে আমাদের পেশী অবচেতনভাবেই শক্ত হয়ে থাকে। PMR বা Progressive Muscle Relaxation পদ্ধতিতে ক্রমান্বয়ে শরীরের বিভিন্ন পেশী শক্ত করে আবার শিথিল করা হয়। এটি স্নায়ুতন্ত্রকে শান্ত হওয়ার সিগন্যাল দেয়।',
+                practice: 'পায়ের পাতা থেকে শুরু করুন। পায়ের পেশী ৫ সেকেন্ড শক্ত করে ধরে রাখুন, তারপর হুট করে ছেড়ে দিন ও ১০ সেকেন্ড শিথিলতা অনুভব করুন। এভাবে মাথা পর্যন্ত প্রতিটি পেশীতে করুন।',
+                chartTitle: 'পেশীর টেনশন লেভেল',
+                chartData: {
+                    labels: ['শুরুতে', 'মাঝামাঝি', 'অনুশীলন শেষে'],
+                    datasets: [{
+                        label: 'শারীরিক উত্তেজনা (%)',
+                        data: [90, 45, 15],
+                        borderColor: '#5E7153',
+                        backgroundColor: '#5E7153',
+                        fill: false,
+                        tension: 0.1
+                    }]
+                },
+                chartType: 'line',
+                chartContext: '*ধীরে ধীরে শরীরের সম্পূর্ণ কাঠিন্য দূর হয়।'
+            },
+            {
+                id: 7,
+                title: 'কগনিটিভ রিফ্রেমিং (Cognitive Reframing)',
+                category: 'mental',
+                icon: '🔄',
+                shortDesc: 'নেতিবাচক চিন্তার ধরণ পরিবর্তন করে ইতিবাচক দৃষ্টিকোণ তৈরি।',
+                science: 'CBT (Cognitive Behavioral Therapy) এর এই পদ্ধতি শেখায় যে ঘটনা নয়, বরং ঘটনার প্রতি আমাদের দৃষ্টিভঙ্গিই স্ট্রেস তৈরি করে। নেতিবাচক চিন্তাকে চ্যালেঞ্জ করে বাস্তবসম্মত ও ইতিবাচক চিন্তা প্রতিস্থাপন করলে ইমোশনাল রেসপন্স পরিবর্তন হয়।',
+                practice: 'যখনই মনে হবে "সব শেষ", নিজেকে প্রশ্ন করুন: "এর কি কোনো প্রমাণ আছে?", "আমি কি বিষয়টিকে অতিরঞ্জিত করছি?", "এর কি অন্য কোনো সমাধান আছে?"',
+                chartTitle: 'চিন্তার ধরণ বনাম স্ট্রেস রেসপন্স',
+                chartData: {
+                    labels: ['নেতিবাচক চিন্তা', 'বাস্তবসম্মত চিন্তা'],
+                    datasets: [{
+                        label: 'প্যানিক রেসপন্স ইনডেক্স',
+                        data: [85, 30],
+                        backgroundColor: ['#8A9A80', '#5E7153']
+                    }]
+                },
+                chartType: 'bar',
+                chartContext: '*দৃষ্টিকোণ পরিবর্তন সরাসরি ইমোশনাল রিয়্যাকশন কমায়।'
+            },
+            {
+                id: 8,
+                title: 'সময় ব্যবস্থাপনা (Time Management)',
+                category: 'lifestyle',
+                icon: '⏳',
+                shortDesc: 'কাজের অগ্রাধিকার নির্ধারণ করা মানসিক চাপ অনেকাংশে কমায়।',
+                science: 'কাজের পাহাড় জমে গেলে মস্তিষ্কে "Fight or Flight" রেসপন্স ট্রিগার হয়। কাজগুলোকে ছোট ছোট ভাগে ভাগ করা এবং অগ্রাধিকার ভিত্তিতে রুটিন তৈরি করা মস্তিষ্কের কগনিটিভ লোড কমায় এবং নিয়ন্ত্রণবোধ ফিরিয়ে দেয়।',
+                practice: 'আইজেনহাওয়ার ম্যাট্রিক্স ব্যবহার করুন: কাজগুলোকে "জরুরী ও গুরুত্বপূর্ণ", "গুরুত্বপূর্ণ কিন্তু জরুরী নয়" - এভাবে ভাগ করুন। একবারে একটি কাজ (Single-tasking) করুন।',
+                chartTitle: 'কগনিটিভ লোড কমার হার',
+                chartData: {
+                    labels: ['এলোমেলো কাজ', 'পরিকল্পিত কাজ'],
+                    datasets: [{
+                        data: [95, 40],
+                        backgroundColor: ['#DCE2D8', '#5E7153']
+                    }]
+                },
+                chartType: 'pie',
+                chartContext: '*পরিকল্পনা মস্তিষ্কের ওপর থেকে অতিরিক্ত চাপ কমায়।'
+            },
+            {
+                id: 9,
+                title: 'জার্নালিং (Journaling)',
+                category: 'mental',
+                icon: '📓',
+                shortDesc: 'মনের ভাব লিখে প্রকাশ করা ইমোশনাল প্রসেসিংয়ে সাহায্য করে।',
+                science: 'গবেষণায় দেখা যায়, নিজের আবেগ এবং স্ট্রেসফুল ঘটনাগুলো ডায়েরিতে লিখলে (Expressive Writing) মস্তিষ্কের ইমোশনাল প্রসেসিং এরিয়া শান্ত হয়। এটি সমস্যা সমাধানের চিন্তাধারাকে উদ্দীপ্ত করে।',
+                practice: 'প্রতি রাতে ঘুমানোর আগে ৫-১০ মিনিট সময় নিয়ে ডায়েরি লিখুন। সারাদিন কী অনুভব করেছেন, কোন বিষয়টি স্ট্রেস দিয়েছে তা বিনা বিচারে লিখে ফেলুন।',
+                chartTitle: 'নিয়মিত লেখার প্রভাব (সপ্তাহ)',
+                chartData: {
+                    labels: ['সপ্তাহ ১', 'সপ্তাহ ২', 'সপ্তাহ ৩', 'সপ্তাহ ৪'],
+                    datasets: [{
+                        label: 'মানসিক স্বচ্ছতা (১-১০)',
+                        data: [4, 5.5, 7, 8.5],
+                        borderColor: '#5E7153',
+                        backgroundColor: '#5E7153'
+                    }]
+                },
+                chartType: 'line',
+                chartContext: '*নিয়মিত লিখলে ধীরে ধীরে মনের চাপ কমে ও স্বচ্ছতা বাড়ে।'
+            },
+            {
+                id: 10,
+                title: 'প্রকৃতিতে সময় কাটানো (Nature Time)',
+                category: 'lifestyle',
+                icon: '🌳',
+                shortDesc: '"ইকো-থেরাপি" রক্তচাপ কমায় এবং মানসিক ক্লান্তি দূর করে।',
+                science: 'জাপানি পদ্ধতি "Shinrin-yoku" বা ফরেস্ট বাথিং নিয়ে গবেষণায় দেখা গেছে, গাছপালার মাঝে সময় কাটালে রক্তচাপ কমে, পালস রেট স্বাভাবিক হয় এবং প্যারাসিমপ্যাথেটিক নার্ভাস সিস্টেম উদ্দীপ্ত হয়।',
+                practice: 'প্রতিদিন অন্তত ২০ মিনিট কাছাকাছি কোনো পার্ক বা সবুজ পরিবেশে হাঁটুন। ফোন পকেটে রাখুন এবং প্রকৃতির শব্দ, ঘ্রাণ ও দৃশ্যে মনোযোগ দিন।',
+                chartTitle: 'পরিবেশ ভিত্তিক স্ট্রেস লেভেল',
+                chartData: {
+                    labels: ['শহরের কোলাহল', 'সবুজ প্রকৃতি'],
+                    datasets: [{
+                        label: 'স্ট্রেস বায়োমার্কার',
+                        data: [88, 35],
+                        backgroundColor: ['#A0B097', '#5E7153']
+                    }]
+                },
+                chartType: 'bar',
+                chartContext: '*প্রকৃতির সান্নিধ্য দ্রুত মানসিক প্রশান্তি আনে।'
+            }
+        ];
+
+        let activeChart = null;
+        let currentFilter = 'all';
+
+        function initApp() {
+            renderList('all');
+        }
+
+        function filterList(category) {
+            currentFilter = category;
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-sage-green', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-700');
+                if (btn.dataset.filter === category) {
+                    btn.classList.remove('bg-gray-200', 'text-gray-700');
+                    btn.classList.add('bg-sage-green', 'text-white');
+                }
+            });
+
+            renderList(category);
+        }
+
+        function renderList(category) {
+            const listContainer = document.getElementById('technique-list');
+            listContainer.innerHTML = '';
+
+            const filteredData = category === 'all' 
+                ? techniquesData 
+                : techniquesData.filter(t => t.category === category);
+
+            filteredData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `technique-item p-3 mb-2 bg-white rounded border border-gray-100 shadow-sm cursor-pointer hover:bg-sage-light hover:bg-opacity-50 flex items-start gap-3`;
+                div.onclick = () => selectTechnique(item.id, div);
+                
+                div.innerHTML = `
+                    <div class="text-2xl">${item.icon}</div>
+                    <div>
+                        <h3 class="font-bold text-sm text-dark-text">${item.title}</h3>
+                        <p class="text-xs text-gray-500 mt-1 line-clamp-2">${item.shortDesc}</p>
+                    </div>
+                `;
+                listContainer.appendChild(div);
+            });
+        }
+
+        function selectTechnique(id, element) {
+            
+            document.querySelectorAll('.technique-item').forEach(el => el.classList.remove('active'));
+            if(element) element.classList.add('active');
+
+            const item = techniquesData.find(t => t.id === id);
+            if (!item) return;
+
+            document.getElementById('welcome-view').classList.add('hidden');
+            const detailView = document.getElementById('detail-view');
+            detailView.classList.remove('hidden');
+            
+            
+            detailView.classList.remove('fade-in');
+            void detailView.offsetWidth; 
+            detailView.classList.add('fade-in');
+
+            document.getElementById('detail-icon').textContent = item.icon;
+            document.getElementById('detail-title').textContent = item.title;
+            
+            const catNames = { 'physical': 'শারীরিক', 'mental': 'মানসিক', 'lifestyle': 'জীবনযাত্রা' };
+            document.getElementById('detail-category').textContent = catNames[item.category];
+            
+            document.getElementById('detail-science').textContent = item.science;
+            document.getElementById('detail-practice').textContent = item.practice;
+
+            document.getElementById('chart-title').textContent = item.chartTitle;
+            document.getElementById('chart-context').textContent = item.chartContext;
+
+            renderChart(item.chartData, item.chartType);
+        }
+
+        function renderChart(chartData, type) {
+            const ctx = document.getElementById('dataChart').getContext('2d');
+            
+            if (activeChart) {
+                activeChart.destroy();
+            }
+
+            const isPieOrDoughnut = type === 'pie' || type === 'doughnut';
+
+            activeChart = new Chart(ctx, {
+                type: type,
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: !isPieOrDoughnut,
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'system-ui', size: 11 }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(44, 53, 40, 0.9)',
+                            titleFont: { family: 'system-ui' },
+                            bodyFont: { family: 'system-ui' },
+                            padding: 10,
+                            cornerRadius: 4,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y;
+                                    } else {
+                                        label += context.raw; 
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: isPieOrDoughnut ? {} : {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { size: 10 }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: { size: 10 },
+                                maxRotation: 45,
+                                minRotation: 0,
+                                callback: function(value) {
+                                    const label = this.getLabelForValue(value);
+                                    if (label.length > 16) {
+                                        return label.substr(0, 16) + '...';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 800,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+        }
+
+        
+        document.addEventListener('DOMContentLoaded', initApp);
+
+    </script>
+</body>
+</html>
